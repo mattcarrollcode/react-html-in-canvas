@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>F1 — drawElementImage output is not observable via getImageData / toDataURL</title>
+    <style>
+      body { font: 14px/1.5 system-ui, sans-serif; margin: 24px; max-width: 820px; color: #111; }
+      h1 { font-size: 19px; } h2 { font-size: 15px; margin-top: 24px; }
+      code, pre { font-family: ui-monospace, Menlo, monospace; }
+      pre { background: #f4f4f6; padding: 12px; border-radius: 6px; overflow: auto; }
+      .verdict { padding: 10px 14px; border-radius: 6px; font-weight: 600; margin: 12px 0; }
+      .ok { background: #e6ffed; color: #05620a; border: 1px solid #34d058; }
+      .bug { background: #ffeef0; color: #86181d; border: 1px solid #d73a49; }
+      .na { background: #fff5e6; color: #8a5a00; border: 1px solid #f0b429; }
+      canvas { outline: 1px dashed #bbb; }
+      .row { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; }
+      .muted { color: #666; }
+      table { border-collapse: collapse; } td, th { border: 1px solid #ddd; padding: 4px 8px; text-align: left; }
+    </style>
+  </head>
+  <body>
+    <h1>Finding F1 — <code>drawElementImage</code> output composites as a layer, invisible to <code>getImageData</code> / <code>toDataURL</code></h1>
+    <p class="muted">
+      Standalone reproduction. Open in <b>Chrome Canary</b> with
+      <code>chrome://flags/#canvas-draw-element</code> enabled. No build step, no
+      dependencies. Part of the React × HTML-in-Canvas conformance harness
+      (conformance check <b>C3</b>). See <code>docs/FINDINGS.md</code>.
+    </p>
+
+    <div id="verdict" class="verdict na">Running…</div>
+
+    <div class="row">
+      <div>
+        <h2>The canvas (element drawn at 0,0; green 2D square at 120,120)</h2>
+        <!-- layoutsubtree is the required opt-in; always set it. -->
+        <canvas id="cv" width="200" height="200" style="width:200px;height:200px" layoutsubtree></canvas>
+      </div>
+      <div>
+        <h2>What you should SEE above</h2>
+        <p>A <b>red 100×100 square</b> (the drawn DOM element) in the top-left, and a
+        <b>green 40×40 square</b> (a plain 2D <code>fillRect</code>) lower-right. Both
+        are visibly rendered.</p>
+      </div>
+    </div>
+
+    <h2>Readback results</h2>
+    <table id="results"><tbody></tbody></table>
+
+    <h2>What this demonstrates</h2>
+    <p>
+      The element renders visibly, and its transform is returned — but
+      <code>getImageData</code> over the drawn element reads fully transparent
+      <code>(0,0,0,0)</code>, while the plain 2D <code>fillRect</code> in the
+      <em>same</em> context reads back correctly. <code>toDataURL</code> likewise
+      omits the drawn element. The live DOM composites as a <b>layer</b>, not into
+      the 2D backing bitmap.
+    </p>
+    <p>
+      <b>This is very likely intended</b> (it's how the drawn content stays
+      interactive/accessible/selectable). We file it as a <b>spec-clarity
+      question</b>, not a bug: <em>should <code>drawElementImage</code> output be
+      excluded from <code>getImageData</code>/<code>toDataURL</code>, and can this be
+      documented?</em> Practical impact: pixel-level verification of drawn content
+      must use a real compositor screenshot, never canvas readback.
+    </p>
+
+    <h2>Console log</h2>
+    <pre id="log"></pre>
+
+    <script>
+      const log = (...a) => {
+        document.getElementById('log').textContent += a.join(' ') + '\n';
+        console.log(...a);
+      };
+      const row = (k, v) => {
+        const tb = document.querySelector('#results tbody');
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<th>${k}</th><td><code>${v}</code></td>`;
+        tb.appendChild(tr);
+      };
+      const setVerdict = (cls, text) => {
+        const el = document.getElementById('verdict');
+        el.className = 'verdict ' + cls;
+        el.textContent = text;
+      };
+      const near = (rgba, [r, g, b], tol = 24) =>
+        Math.abs(rgba[0]-r) <= tol && Math.abs(rgba[1]-g) <= tol && Math.abs(rgba[2]-b) <= tol;
+
+      // Resolve the draw method name defensively (blog/repo naming has churned).
+      function drawMethodName(ctx) {
+        for (const n of ['drawElementImage', 'drawElement', 'placeElement'])
+          if (n in ctx) return n;
+        return null;
+      }
+
+      (async function main() {
+        const canvas = document.getElementById('cv');
+        const ctx = canvas.getContext('2d');
+        const draw = drawMethodName(ctx);
+        row('draw method', String(draw));
+        row('requestPaint', String('requestPaint' in canvas));
+        row('onpaint', String('onpaint' in canvas));
+
+        if (!draw) {
+          setVerdict('na', 'HTML-in-Canvas NOT DETECTED — enable chrome://flags/#canvas-draw-element in Canary and reload.');
+          log('drawElementImage not found; nothing to reproduce.');
+          return;
+        }
+
+        // The element to draw: a red 100×100 box.
+        const el = document.createElement('div');
+        el.style.cssText = 'position:absolute;top:0;left:0;width:100px;height:100px;background:rgb(255,0,0);';
+        canvas.appendChild(el);
+
+        // drawElementImage requires drawing INSIDE a paint cycle (it needs a cached
+        // paint record for the element). Drive it via requestPaint + the paint event.
+        const runInPaint = (fn) => new Promise((resolve, reject) => {
+          if (!('onpaint' in canvas) || typeof canvas.requestPaint !== 'function') {
+            try { resolve(fn()); } catch (e) { reject(e); } return;
+          }
+          let done = false;
+          const onPaint = () => { if (done) return; done = true;
+            canvas.removeEventListener('paint', onPaint);
+            try { resolve(fn()); } catch (e) { reject(e); } };
+          canvas.addEventListener('paint', onPaint);
+          canvas.requestPaint();
+          setTimeout(() => { if (!done) { done = true; canvas.removeEventListener('paint', onPaint); reject(new Error('paint never fired')); } }, 1000);
+        });
+
+        let matrix = null, sampleEl = null, sampleCtrl = null, getImageDataThrew = false;
+        try {
+          const out = await runInPaint(() => {
+            ctx.reset && ctx.reset();
+            const m = ctx[draw](el, 0, 0);
+            ctx.fillStyle = 'rgb(0,255,0)';
+            ctx.fillRect(120, 120, 40, 40); // plain 2D control
+            let sEl, sCtrl;
+            try {
+              sEl = Array.from(ctx.getImageData(30, 30, 1, 1).data);   // over drawn element
+              sCtrl = Array.from(ctx.getImageData(140, 140, 1, 1).data); // over plain 2D
+            } catch (e) { getImageDataThrew = true; }
+            return { m, sEl, sCtrl };
+          });
+          matrix = out.m; sampleEl = out.sEl; sampleCtrl = out.sCtrl;
+        } catch (e) {
+          log('draw/readback error:', e.message);
+        }
+
+        row('returned transform', matrix ? matrix.toString() : 'null');
+        row('getImageData over drawn element (30,30)', sampleEl ? sampleEl.join(',') : (getImageDataThrew ? 'THREW' : 'n/a'));
+        row('getImageData over plain 2D fillRect (140,140)', sampleCtrl ? sampleCtrl.join(',') : 'n/a');
+
+        // toDataURL: does the drawn element appear in the exported PNG?
+        let toDataUrlThrew = false, elInPng = null;
+        try {
+          const url = canvas.toDataURL('image/png');
+          elInPng = await new Promise((resolve) => {
+            const img = new Image();
+            img.onload = () => {
+              const c2 = document.createElement('canvas');
+              c2.width = img.width; c2.height = img.height;
+              const cx = c2.getContext('2d');
+              cx.drawImage(img, 0, 0);
+              resolve(near(cx.getImageData(30, 30, 1, 1).data, [255, 0, 0]));
+            };
+            img.onerror = () => resolve(null);
+            img.src = url;
+          });
+        } catch (e) { toDataUrlThrew = true; }
+        row('toDataURL threw (tainted)?', String(toDataUrlThrew));
+        row('drawn element present in toDataURL PNG?', String(elInPng));
+
+        // Verdict.
+        const drew = matrix != null;
+        const ctrlReadable = sampleCtrl && near(sampleCtrl, [0, 255, 0]);
+        const elReadable = sampleEl && !near(sampleEl, [0, 0, 0]) && sampleEl[3] !== 0;
+        if (!ctrlReadable) {
+          setVerdict('na', 'Inconclusive: getImageData could not read even the plain 2D square in this context.');
+        } else if (drew && !elReadable && elInPng !== true) {
+          setVerdict('ok', 'F1 REPRODUCED (expected/by-design): element drew + is visible, plain 2D is readable, but the drawn element is absent from getImageData AND toDataURL → composited as a layer. Spec-clarity question, not a bug.');
+        } else if (elReadable || elInPng === true) {
+          setVerdict('bug', 'BEHAVIOR CHANGED: the drawn element IS now readable via readback. Update F1 — the layer-compositing behavior no longer holds.');
+        } else {
+          setVerdict('na', 'Inconclusive — see the table and log.');
+        }
+        log('done. matrix=', String(matrix), 'el=', sampleEl, 'ctrl=', sampleCtrl, 'elInPng=', elInPng);
+      })();
+    </script>
+  </body>
+</html>

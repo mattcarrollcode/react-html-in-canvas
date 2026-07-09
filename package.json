@@ -1,0 +1,34 @@
+{
+  "name": "react-html-in-canvas",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Test harness probing how React behaves when its DOM is drawn into a <canvas> via Chrome's HTML-in-Canvas origin trial.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "smoke": "node scripts/smoke.mjs",
+    "mount": "node scripts/mount.mjs",
+    "conformance": "node scripts/conformance.mjs",
+    "test:canary": "node scripts/run-canary.mjs",
+    "report": "node scripts/report.mjs",
+    "test:build": "vite build && echo 'build ok'"
+  },
+  "dependencies": {
+    "@emotion/react": "^11.14.0",
+    "@react-three/drei": "^10.0.6",
+    "@react-three/fiber": "^9.1.2",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "react-window": "^1.8.11",
+    "styled-components": "^6.1.17",
+    "three": "^0.175.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.4.1",
+    "jsdom": "^25.0.1",
+    "playwright": "^1.61.1",
+    "vite": "^6.3.5"
+  }
+}

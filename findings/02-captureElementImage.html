@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>F2 — captureElementImage is not present in Canary 152</title>
+    <style>
+      body { font: 14px/1.5 system-ui, sans-serif; margin: 24px; max-width: 820px; color: #111; }
+      h1 { font-size: 19px; } h2 { font-size: 15px; margin-top: 24px; }
+      code, pre { font-family: ui-monospace, Menlo, monospace; }
+      pre { background: #f4f4f6; padding: 12px; border-radius: 6px; overflow: auto; }
+      .verdict { padding: 10px 14px; border-radius: 6px; font-weight: 600; margin: 12px 0; }
+      .ok { background: #e6ffed; color: #05620a; border: 1px solid #34d058; }
+      .na { background: #fff5e6; color: #8a5a00; border: 1px solid #f0b429; }
+      .gap { background: #eef2ff; color: #3730a3; border: 1px solid #6366f1; }
+      table { border-collapse: collapse; } td, th { border: 1px solid #ddd; padding: 4px 8px; text-align: left; }
+      .muted { color: #666; }
+    </style>
+  </head>
+  <body>
+    <h1>Finding F2 — <code>captureElementImage</code> (snapshot API) is not present in Canary 152</h1>
+    <p class="muted">
+      Standalone reproduction. Open in <b>Chrome Canary</b> with
+      <code>chrome://flags/#canvas-draw-element</code> enabled. No build, no
+      dependencies. Conformance check <b>C10</b>. See <code>docs/FINDINGS.md</code>.
+    </p>
+
+    <div id="verdict" class="verdict na">Running…</div>
+
+    <h2>Feature probe</h2>
+    <table id="results"><tbody></tbody></table>
+
+    <h2>What this is</h2>
+    <p>
+      The explainer / WICG <code>canvas-place-element</code> describes
+      <code>captureElementImage(element)</code> → a transferable
+      <code>ElementImage</code> snapshot, intended for
+      <code>OffscreenCanvas</code>/worker transfer. As of Chrome Canary 152 (with
+      the flag), the 2D <code>drawElementImage</code> path <b>is</b> active but
+      <code>captureElementImage</code> is <b>not present</b> on
+      <code>CanvasRenderingContext2D.prototype</code>.
+    </p>
+    <p>
+      This is a <b>feature gap</b> (not yet implemented), not a bug — filed so the
+      Chrome team can confirm status/roadmap. Impact: the OffscreenCanvas/worker
+      snapshot story can't be built or tested until it ships.
+    </p>
+
+    <h2>Console log</h2>
+    <pre id="log"></pre>
+
+    <script>
+      const log = (...a) => { document.getElementById('log').textContent += a.join(' ') + '\n'; console.log(...a); };
+      const row = (k, v) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<th>${k}</th><td><code>${v}</code></td>`;
+        document.querySelector('#results tbody').appendChild(tr);
+      };
+      const setVerdict = (cls, text) => { const e = document.getElementById('verdict'); e.className = 'verdict ' + cls; e.textContent = text; };
+
+      (function main() {
+        const canvas = document.createElement('canvas');
+        canvas.setAttribute('layoutsubtree', '');
+        const ctx = canvas.getContext('2d');
+
+        const drawName = ['drawElementImage','drawElement','placeElement'].find(n => ctx && n in ctx) || null;
+        const captureName = ['captureElementImage','captureElement'].find(n => ctx && n in ctx) || null;
+
+        const proto = window.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype;
+        row('2D draw method present', String(drawName));
+        row("'captureElementImage' in ctx", String(ctx ? 'captureElementImage' in ctx : 'no 2d ctx'));
+        row("'captureElementImage' on prototype", String(proto ? 'captureElementImage' in proto : 'n/a'));
+        row('resolved capture method', String(captureName));
+
+        if (!drawName) {
+          setVerdict('na', 'HTML-in-Canvas NOT DETECTED — enable chrome://flags/#canvas-draw-element in Canary and reload. (Without the flag this test is meaningless.)');
+          return;
+        }
+        if (captureName) {
+          setVerdict('ok', `captureElementImage IS present (as "${captureName}"). F2 no longer reproduces — the API shipped; update FINDINGS.md.`);
+        } else {
+          setVerdict('gap', 'F2 REPRODUCED: drawElementImage is active, but captureElementImage is absent on CanvasRenderingContext2D in this build → feature gap (not shipped).');
+        }
+        log('draw=', drawName, 'capture=', captureName);
+      })();
+    </script>
+  </body>
+</html>

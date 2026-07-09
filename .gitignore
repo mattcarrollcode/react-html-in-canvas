@@ -1,0 +1,13 @@
+node_modules
+dist
+dist-ssr
+.smoke-dist
+.mount-dist
+.conf-dist
+*.local
+.DS_Store
+.vite
+*.log
+captures/*.png
+captures/*.webm
+!captures/.gitkeep

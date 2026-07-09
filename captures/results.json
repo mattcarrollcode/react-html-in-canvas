@@ -1,0 +1,537 @@
+{
+  "when": "2026-07-08T23:39:31.426Z",
+  "canary": "Google Chrome 152.0.7939.2 canary",
+  "apiActive": true,
+  "feature": {
+    "layoutsubtreeReflected": false,
+    "layoutsubtree": true,
+    "draw": "drawElementImage",
+    "capture": null,
+    "requestPaint": true,
+    "onpaint": true,
+    "getElementTransform": true,
+    "webgl": "texElementImage2D",
+    "webgpu": true,
+    "supported": true,
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36"
+  },
+  "results": [
+    {
+      "id": "C0",
+      "slug": "conformance",
+      "title": "Conformance suite (Chrome + React oracles)",
+      "priority": "🔴",
+      "metrics": {},
+      "screenshot": "/Users/mattca/dev/llm/react-html-in-canvas/captures/C0-conformance.png",
+      "errors": [],
+      "conformance": {
+        "results": [
+          {
+            "id": "C1",
+            "description": "draw method exists and is callable",
+            "suspect": "chrome",
+            "status": "pass",
+            "detail": "",
+            "notes": [],
+            "skipped": false
+          },
+          {
+            "id": "C2",
+            "description": "drawElementImage returns a DOMMatrix",
+            "suspect": "chrome",
+            "status": "pass",
+            "detail": "",
+            "notes": [],
+            "skipped": false
+          },
+          {
+            "id": "C3",
+            "description": "drawn element is composited (not readable via getImageData/toDataURL)",
+            "suspect": "chrome",
+            "status": "pass",
+            "detail": "",
+            "notes": [
+              "matrix=matrix(1, 0, 0, 1, 0, 0)",
+              "samples: {\"el:5,5\":\"0,0,0,0\",\"el:30,30\":\"0,0,0,0\",\"el:50,50\":\"0,0,0,0\",\"el:90,90\":\"0,0,0,0\",\"ctrl:140,140\":\"0,255,0,255\"}",
+              "F1 CONFIRMED: drawElementImage composites as a layer; verify drawn pixels with a real screenshot, not getImageData/toDataURL"
+            ],
+            "skipped": false
+          },
+          {
+            "id": "C4",
+            "description": "draw offset positions content (verified via hit-rect, not pixels)",
+            "suspect": "chrome",
+            "status": "pass",
+            "detail": "",
+            "notes": [
+              "requested offset (90,20), element rect within canvas (90,20)"
+            ],
+            "skipped": false
+          },
+          {
+            "id": "C5",
+            "description": "returned transform maps hit-testing to drawn position",
+            "suspect": "chrome",
+            "status": "pass",
+            "detail": "",
+            "notes": [
+              "element offset within canvas: (40,40)"
+            ],
+            "skipped": false
+          },
+          {
+            "id": "C6",
+            "description": "requestPaint fires the paint event",
+            "suspect": "chrome",
+            "status": "pass",
+            "detail": "",
+            "notes": [],
+            "skipped": false
+          },
+          {
+            "id": "C7",
+            "description": "PaintEvent exposes changedElements as an array",
+            "suspect": "chrome",
+            "status": "pass",
+            "detail": "",
+            "notes": [
+              "changedElements present=true"
+            ],
+            "skipped": false
+          },
+          {
+            "id": "C8",
+            "description": "cross-origin iframe pixels do NOT leak (security oracle)",
+            "suspect": "chrome",
+            "status": "pass",
+            "detail": "",
+            "notes": [
+              "x-origin: drew=true toDataURL=ok magenta-samples=0",
+              "same-origin control magenta-samples=0",
+              "INTERPRETATION: toDataURL omits drawn elements regardless of origin (layer model, C3) — no readback leak vector exists; x-origin pass is secure but not distinguishing"
+            ],
+            "skipped": false
+          },
+          {
+            "id": "C9",
+            "description": "getElementTransform returns a usable transform (3D path)",
+            "suspect": "chrome",
+            "status": "pass",
+            "detail": "",
+            "notes": [],
+            "skipped": false
+          },
+          {
+            "id": "C10",
+            "description": "captureElementImage snapshot API (feature-gap in 152)",
+            "suspect": "chrome",
+            "status": "skip",
+            "detail": "captureElementImage not present in Canary 152 — feature gap, see FINDINGS.md F2",
+            "notes": [
+              "F2: captureElementImage absent on CanvasRenderingContext2D in this build (feature gap)"
+            ],
+            "skipped": true
+          },
+          {
+            "id": "C11",
+            "description": "WebGL texElementImage2D element→texture upload is present",
+            "suspect": "chrome",
+            "status": "pass",
+            "detail": "",
+            "notes": [
+              "context=webgl2 texElementImage2D present=true (webgpu copyElementImageToTexture expected present=true)"
+            ],
+            "skipped": false
+          },
+          {
+            "id": "R1",
+            "description": "automatic batching: multiple setStates in one handler → one commit",
+            "suspect": "react",
+            "status": "pass",
+            "detail": "",
+            "notes": [
+              "commits for 3 setStates: 1"
+            ],
+            "skipped": false
+          },
+          {
+            "id": "R2",
+            "description": "effect cleanup runs on unmount (no leak)",
+            "suspect": "react",
+            "status": "pass",
+            "detail": "",
+            "notes": [
+              "mounts=1 cleanups=1"
+            ],
+            "skipped": false
+          },
+          {
+            "id": "R3",
+            "description": "StrictMode double-invokes effects but stays balanced",
+            "suspect": "react",
+            "status": "pass",
+            "detail": "",
+            "notes": [
+              "StrictMode mounts=1 cleanups=0"
+            ],
+            "skipped": false
+          },
+          {
+            "id": "R4",
+            "description": "controlled input reflects committed state exactly",
+            "suspect": "react",
+            "status": "pass",
+            "detail": "",
+            "notes": [],
+            "skipped": false
+          },
+          {
+            "id": "R5",
+            "description": "layout effects run child→parent, before paint",
+            "suspect": "react",
+            "status": "pass",
+            "detail": "",
+            "notes": [
+              "order: child,parent"
+            ],
+            "skipped": false
+          },
+          {
+            "id": "R6",
+            "description": "keyed list reorder preserves node identity (reconciliation)",
+            "suspect": "react",
+            "status": "pass",
+            "detail": "",
+            "notes": [],
+            "skipped": false
+          },
+          {
+            "id": "R7",
+            "description": "setState in useEffect converges (no runaway render loop)",
+            "suspect": "react",
+            "status": "pass",
+            "detail": "",
+            "notes": [
+              "renders=4"
+            ],
+            "skipped": false
+          },
+          {
+            "id": "R8",
+            "description": "portal children render into the target container",
+            "suspect": "react",
+            "status": "pass",
+            "detail": "",
+            "notes": [],
+            "skipped": false
+          }
+        ],
+        "summary": {
+          "total": 19,
+          "pass": 18,
+          "fail": 0,
+          "error": 0,
+          "skip": 1,
+          "failByChrome": [],
+          "failByReact": [],
+          "failByHarness": []
+        },
+        "skippedByRequest": []
+      }
+    },
+    {
+      "id": "5.1",
+      "slug": "static-fidelity",
+      "title": "Static render fidelity",
+      "priority": "🔴",
+      "metrics": {},
+      "screenshot": "/Users/mattca/dev/llm/react-html-in-canvas/captures/5.1-static-fidelity.png",
+      "errors": []
+    },
+    {
+      "id": "5.2",
+      "slug": "repaint-propagation",
+      "title": "Re-render → repaint propagation",
+      "priority": "🔴",
+      "metrics": {
+        "paint": 64,
+        "commit": 66,
+        "count": 65,
+        "click_to_paint_ms": 16.3
+      },
+      "screenshot": "/Users/mattca/dev/llm/react-html-in-canvas/captures/5.2-repaint-propagation.png",
+      "errors": []
+    },
+    {
+      "id": "5.3",
+      "slug": "async-settling",
+      "title": "Async content settling",
+      "priority": "🔴",
+      "metrics": {
+        "paint": 3,
+        "imgLoaded": 1,
+        "suspenseResolved": 1
+      },
+      "screenshot": "/Users/mattca/dev/llm/react-html-in-canvas/captures/5.3-async-settling.png",
+      "errors": []
+    },
+    {
+      "id": "5.4",
+      "slug": "controlled-forms",
+      "title": "Controlled inputs & forms",
+      "priority": "🔴",
+      "metrics": {
+        "paint": 8,
+        "onChangeCount": 7,
+        "commit": 7,
+        "keystroke_to_paint_ms": 3.7
+      },
+      "screenshot": "/Users/mattca/dev/llm/react-html-in-canvas/captures/5.4-controlled-forms.png",
+      "errors": []
+    },
+    {
+      "id": "5.5",
+      "slug": "transform-style-ownership",
+      "title": "Transform write-back vs React style",
+      "priority": "🔴",
+      "metrics": {
+        "commit": 36,
+        "paint_safe": 12,
+        "paint_style": 12,
+        "paint_conflict": 24
+      },
+      "screenshot": "/Users/mattca/dev/llm/react-html-in-canvas/captures/5.5-transform-style-ownership.png",
+      "errors": []
+    },
+    {
+      "id": "5.6",
+      "slug": "hit-testing",
+      "title": "Event hit-testing under transform",
+      "priority": "🔴",
+      "metrics": {
+        "paint": 7,
+        "lastHoveredIndex": 5,
+        "commit": 11,
+        "clicks": 5,
+        "lastClickedIndex": 5
+      },
+      "screenshot": "/Users/mattca/dev/llm/react-html-in-canvas/captures/5.6-hit-testing.png",
+      "errors": []
+    },
+    {
+      "id": "5.7",
+      "slug": "event-delegation",
+      "title": "React event delegation & root placement",
+      "priority": "🟠",
+      "metrics": {
+        "paint": 4,
+        "rootClicks": 3,
+        "docClicks": 4,
+        "portalClicks": 1,
+        "commit": 1
+      },
+      "screenshot": "/Users/mattca/dev/llm/react-html-in-canvas/captures/5.7-event-delegation.png",
+      "errors": []
+    },
+    {
+      "id": "5.8",
+      "slug": "measurement",
+      "title": "DOM measurement correctness",
+      "priority": "🟠",
+      "metrics": {
+        "paint": 2,
+        "rectX": 413,
+        "rectY": 282,
+        "offsetX": 140,
+        "offsetY": 80,
+        "commit": 1
+      },
+      "screenshot": "/Users/mattca/dev/llm/react-html-in-canvas/captures/5.8-measurement.png",
+      "errors": []
+    },
+    {
+      "id": "5.9",
+      "slug": "focus-selection",
+      "title": "Focus, tab order, selection",
+      "priority": "🟠",
+      "metrics": {
+        "activeElementId": "input#f1",
+        "paint": 4,
+        "focusEvents": 4,
+        "commit": 4,
+        "tabPresses": 2
+      },
+      "screenshot": "/Users/mattca/dev/llm/react-html-in-canvas/captures/5.9-focus-selection.png",
+      "errors": []
+    },
+    {
+      "id": "5.10",
+      "slug": "strictmode",
+      "title": "StrictMode / dev vs prod",
+      "priority": "🟠",
+      "metrics": {},
+      "screenshot": "/Users/mattca/dev/llm/react-html-in-canvas/captures/5.10-strictmode.png",
+      "errors": []
+    },
+    {
+      "id": "5.11",
+      "slug": "concurrent",
+      "title": "Concurrent React features",
+      "priority": "🟠",
+      "metrics": {
+        "paint": 11,
+        "commit": 13,
+        "isPending": 0,
+        "filterMatches": 1111,
+        "batchedSetStates": 3,
+        "commitsPerBatch": 1
+      },
+      "screenshot": "/Users/mattca/dev/llm/react-html-in-canvas/captures/5.11-concurrent.png",
+      "errors": []
+    },
+    {
+      "id": "5.12",
+      "slug": "css-in-js",
+      "title": "CSS-in-JS & styling systems",
+      "priority": "🟡",
+      "metrics": {
+        "paint": 67,
+        "cssVarHue": 215,
+        "commit": 5
+      },
+      "screenshot": "/Users/mattca/dev/llm/react-html-in-canvas/captures/5.12-css-in-js.png",
+      "errors": []
+    },
+    {
+      "id": "5.13",
+      "slug": "portals-context",
+      "title": "Portals, providers & context",
+      "priority": "🟡",
+      "metrics": {
+        "paint": 3,
+        "commit": 2,
+        "themeVersion": 1,
+        "modalOpen": 1
+      },
+      "screenshot": "/Users/mattca/dev/llm/react-html-in-canvas/captures/5.13-portals-context.png",
+      "errors": []
+    },
+    {
+      "id": "5.14",
+      "slug": "animation",
+      "title": "Animation & continuous paint",
+      "priority": "🟡",
+      "metrics": {
+        "paint": 151,
+        "commit": 151,
+        "fps": 60
+      },
+      "screenshot": "/Users/mattca/dev/llm/react-html-in-canvas/captures/5.14-animation.png",
+      "errors": []
+    },
+    {
+      "id": "5.15",
+      "slug": "changed-elements",
+      "title": "Multiple elements & changedElements",
+      "priority": "🟡",
+      "metrics": {
+        "changedElementsSupported": 1,
+        "lastChangedCount": 1,
+        "paint": 3,
+        "panelAChanges": 1,
+        "panelBChanges": 1
+      },
+      "screenshot": "/Users/mattca/dev/llm/react-html-in-canvas/captures/5.15-changed-elements.png",
+      "errors": []
+    },
+    {
+      "id": "5.16",
+      "slug": "accessibility",
+      "title": "Accessibility tree",
+      "priority": "🟡",
+      "metrics": {
+        "paint": 3,
+        "commit": 2,
+        "ariaPressed": 1,
+        "liveRegionUpdates": 1
+      },
+      "screenshot": "/Users/mattca/dev/llm/react-html-in-canvas/captures/5.16-accessibility.png",
+      "errors": []
+    },
+    {
+      "id": "5.17",
+      "slug": "devtools",
+      "title": "DevTools inspectability",
+      "priority": "🟡",
+      "metrics": {},
+      "screenshot": "/Users/mattca/dev/llm/react-html-in-canvas/captures/5.17-devtools.png",
+      "errors": []
+    },
+    {
+      "id": "5.18",
+      "slug": "offscreen-worker",
+      "title": "OffscreenCanvas / worker capture",
+      "priority": "🟡",
+      "metrics": {},
+      "screenshot": "/Users/mattca/dev/llm/react-html-in-canvas/captures/5.18-offscreen-worker.png",
+      "errors": []
+    },
+    {
+      "id": "6.1",
+      "slug": "r3f-baseline",
+      "title": "R3F baseline (HTMLTexture on a mesh)",
+      "priority": "🔴",
+      "metrics": {
+        "fps": 60,
+        "counter": 1,
+        "textureUpdates": 1
+      },
+      "screenshot": "/Users/mattca/dev/llm/react-html-in-canvas/captures/6.1-r3f-baseline.png",
+      "errors": []
+    },
+    {
+      "id": "6.2",
+      "slug": "r3f-interaction",
+      "title": "3D interaction round-trip",
+      "priority": "🟠",
+      "metrics": {},
+      "screenshot": "/Users/mattca/dev/llm/react-html-in-canvas/captures/6.2-r3f-interaction.png",
+      "errors": []
+    },
+    {
+      "id": "6.3",
+      "slug": "texture-timing",
+      "title": "Texture update timing",
+      "priority": "🟠",
+      "metrics": {
+        "textureUploads": 241,
+        "commits": 250,
+        "fps": 60,
+        "frames": 30
+      },
+      "screenshot": "/Users/mattca/dev/llm/react-html-in-canvas/captures/6.3-texture-timing.png",
+      "errors": []
+    },
+    {
+      "id": "6.4",
+      "slug": "webgpu",
+      "title": "WebGPU path (copyElementImageToTexture)",
+      "priority": "🟡",
+      "metrics": {},
+      "screenshot": "/Users/mattca/dev/llm/react-html-in-canvas/captures/6.4-webgpu.png",
+      "errors": []
+    },
+    {
+      "id": "6.5",
+      "slug": "texture-perf",
+      "title": "Element→texture upload perf",
+      "priority": "🟡",
+      "metrics": {
+        "uploadMs": 0.4,
+        "fps": 60
+      },
+      "screenshot": "/Users/mattca/dev/llm/react-html-in-canvas/captures/6.5-texture-perf.png",
+      "errors": []
+    }
+  ]
+}
